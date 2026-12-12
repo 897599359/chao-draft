@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111619">
+  <meta name="description" content="茶超联赛四队蛇形选秀控制台，含实时阵容、评级管理和替补名单。">
+  <title>茶超选秀控制台</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111619;
+      --surface: #181f23;
+      --inset: #131a1e;
+      --line: #303b41;
+      --text: #f1f6f5;
+      --muted: #a3b2b8;
+      --mint: #aef292;
+      --danger: #ffb3a9;
+      --radius: 16px;
+      --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      font-family: 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: var(--text); background: var(--bg); font-size: 15px; line-height: 1.5; }
+    h1, h2, h3, p { margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+    .wrap { width: min(1320px, 100% - 64px); margin-inline: auto; }
+    .topbar { border-bottom: 1px solid #293338; background: #141a1d; }
+    .topbar .wrap { min-height: 69px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand, .tools, .inline, .status { display: flex; align-items: center; gap: 10px; }
+    .brand { font-weight: 800; letter-spacing: .06em; white-space: nowrap; }
+    .brand-mark { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 8px; background: var(--mint); }
+    .brand-mark i { position: relative; width: 19px; height: 13px; border: 1.5px solid #1d3522; border-radius: 3px; }
+    .brand-mark i::before { content: ''; position: absolute; inset: 0 50% 0 auto; border-right: 1px solid #1d3522; }
+    .brand-mark i::after { content: ''; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 7px; height: 7px; border: 1px solid #1d3522; border-radius: 50%; }
+    .status { color: var(--muted); font-size: .875rem; gap: 7px; }
+    .dot { background: currentColor; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    #save-state .dot { color: var(--mint); }
+    #save-state.unsaved .dot { color: #ffd28e; }
+    main { padding-block: 33px 42px; }
+    .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 23px; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.65rem); line-height: 1.25; letter-spacing: -.04em; }
+    h2 { font-size: 1.15rem; line-height: 1.3; }
+    .sub { color: var(--muted); font-size: .875rem; }
+    .page-head .sub { margin-top: 7px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 13px; border: 1px solid #3a494f; border-radius: 8px; color: var(--text); background: #20292e; font-size: .875rem; font-weight: 700; white-space: nowrap; }
+    .btn:hover:not(:disabled) { background: #2a373e; border-color: #5e727b; }
+    .btn:disabled { color: #7f8f95; background: transparent; border-color: #303b41; }
+    .btn.primary { color: #15251b; background: var(--mint); border-color: var(--mint); }
+    .btn.primary:hover:not(:disabled) { background: #c4ffad; border-color: #c4ffad; }
+    .btn.primary:disabled { color: #8a9d91; background: #233128; border-color: #36483b; }
+    .btn.small { min-height: 34px; padding: 5px 10px; }
+    .btn.quiet { background: transparent; }
+    .btn.danger { color: var(--danger); border-color: #74534f; background: #3a2525; }
+    .btn.danger:hover:not(:disabled) { background: #533232; border-color: #ac786e; }
+    .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .summary-grid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 16px; }
+    .on-clock { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; min-height: 185px; padding: 21px 23px; border-color: #476453; background: linear-gradient(104deg, #203227, #1a2b26 67%, #192520); }
+    .on-clock > :not(.pitch) { position: relative; }
+    .pitch { position: absolute; pointer-events: none; width: 56%; height: 146%; right: -13%; top: -25%; border: 1px solid #98de9b25; border-radius: 30px; transform: rotate(-16deg); }
+    .pitch::before, .pitch::after { content: ''; position: absolute; }
+    .pitch::before { width: 1px; height: 100%; left: 50%; background: #98de9b25; }
+    .pitch::after { width: 90px; height: 90px; border: 1px solid #98de9b25; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    .clock-label { color: var(--mint); font-size: .875rem; font-weight: 750; }
+    .clock-title { margin-top: 3px; font-size: clamp(1.55rem, 4vw, 2.2rem); letter-spacing: -.045em; overflow-wrap: anywhere; }
+    .clock-meta { margin-top: 7px; min-height: 25px; color: #c5d5ca; font-size: .875rem; flex-wrap: wrap; gap: 6px; }
+    .clock-actions { margin-top: 15px; flex-wrap: wrap; }
+    .progress { padding: 21px 22px; display: flex; flex-direction: column; justify-content: center; }
+    .progress-head { justify-content: space-between; flex-wrap: wrap; }
+    .validation-badge { color: var(--mint); font-size: .8125rem; font-weight: 700; }
+    .validation-badge.invalid { color: var(--danger); }
+    .score { margin-top: 5px; color: var(--muted); font: 600 1.02rem var(--mono); }
+    .score strong { color: var(--text); font-size: 2.65rem; letter-spacing: -.08em; }
+    .segmented { margin-top: 10px; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; }
+    .segmented i { height: 6px; border-radius: 2px; background: #354147; }
+    .segmented i.done { background: var(--mint); }
+    .progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 15px; gap: 8px; }
+    .progress-stats span { color: var(--muted); font-size: .875rem; }
+    .progress-stats b { color: var(--text); font-family: var(--mono); margin-right: 4px; }
+    .feedback { margin-top: 12px; padding: 9px 13px; background: #1a2b21; color: #d2ebcc; border: 1px solid #415d4b; border-radius: 8px; overflow-wrap: anywhere; }
+    .feedback.warn { background: #342424; color: var(--danger); border-color: #73534d; }
+    .feedback ul { margin: 3px 0 3px 1.2em; padding: 0; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 16px; margin-block: 16px; align-items: stretch; }
+    .panel-head { padding: 17px 19px 14px; min-height: 68px; display: flex; justify-content: space-between; align-items: center; gap: 9px; }
+    .panel-head .sub { margin-top: 4px; }
+    .count { border: 1px solid #3b474c; background: #222b2f; color: #c8d4d7; border-radius: 7px; padding: 3px 8px; font-size: .875rem; white-space: nowrap; }
+    .table-scroll { overflow-x: auto; scrollbar-color: #536267 var(--inset); }
+    .roster-scroll { margin: 0 13px 14px; }
+    table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .875rem; }
+    .roster { table-layout: fixed; min-width: 455px; }
+    .roster :is(th, td) { height: 39px; padding: 6px 7px; text-align: left; border-bottom: 1px solid #2b363b; vertical-align: middle; overflow-wrap: anywhere; }
+    .roster :is(th, td):first-child { width: 57px; padding-left: 9px; }
+    .roster thead th { height: 56px; color: var(--muted); background: var(--inset); font-weight: 600; }
+    .roster thead th:first-child { border-radius: 8px 0 0 8px; }
+    .roster thead th:last-child { border-radius: 0 8px 8px 0; }
+    .roster thead th.on-team { background: #24372b; color: var(--mint); box-shadow: inset 0 -2px #aef292; }
+    .roster tbody td.on-team { background: #202d27; }
+    .team { display: block; color: var(--text); font-weight: 800; font-size: .94rem; }
+    .roster .draft-position { display: block; font: .77rem var(--mono); color: var(--muted); margin-bottom: 2px; }
+    .roster .on-team .draft-position { color: var(--mint); }
+    .team-player { font-weight: 700; }
+    .cap { display: inline-block; margin-left: 4px; vertical-align: 1px; padding: 0 4px; border: 1px solid #506750; color: #bee5b3; border-radius: 4px; font-size: .6875rem; }
+    .empty-slot { color: #7b8c92; }
+    .grade { --tag: #d0d7db; --tag-bg: #303a3b; display: inline-grid; min-width: 27px; min-height: 23px; padding: 1px 5px; place-items: center; border: 1px solid color-mix(in srgb, var(--tag) 25%, var(--tag-bg)); border-radius: 5px; color: var(--tag); background: var(--tag-bg); font: 750 .82rem var(--mono); white-space: nowrap; }
+    .grade-s { --tag: #ffd68e; --tag-bg: #392f24; }
+    .grade-a { --tag: #b8e6ae; --tag-bg: #2b3b2d; }
+    .grade-b { --tag: #abd7ff; --tag-bg: #253846; }
+    .grade-c { --tag: #dec1ff; --tag-bg: #392e47; }
+    .grade-gk { --tag: #ffbdb0; --tag-bg: #432f2d; }
+    .pool { margin-inline: 19px; }
+    .pool-row { display: grid; grid-template-columns: 33px minmax(0, 1fr); gap: 9px; align-items: start; min-height: 43px; padding: 7px 0; border-top: 1px solid #2e393e; }
+    .pool-row .grade { justify-self: start; margin-top: 3px; }
+    .pool-names { display: flex; flex-wrap: wrap; align-items: center; min-height: 30px; gap: 5px; }
+    .pool-player { display: inline-flex; align-items: center; min-height: 31px; max-width: 100%; padding: 3px 8px; text-align: left; border: 1px solid #405159; border-radius: 6px; background: #222e34; color: var(--text); font-size: .875rem; overflow-wrap: anywhere; }
+    button.pool-player:hover:not(:disabled) { border-color: var(--mint); color: var(--mint); background: #293c2e; }
+    button.pool-player:disabled { color: #9aa9af; background: #1a2226; border-color: #303a3f; }
+    .pool-note { margin: 10px 19px 15px; }
+    .pool-empty { padding: 12px 0 16px; border-top: 1px solid #2e393e; }
+    .pool-row:last-child { padding-bottom: 10px; }
+    .sequence-scroll { margin: 0 13px 14px; }
+    .sequence { table-layout: fixed; min-width: 560px; }
+    .sequence :is(th, td) { text-align: left; padding: 3px 4px; }
+    .sequence th { width: 89px; padding-left: 6px; }
+    .round-dir { display: block; color: var(--muted); font-weight: 500; font-size: .79rem; }
+    .pick { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; padding: 7px 9px; min-height: 44px; border: 1px solid #303c43; background: var(--inset); border-radius: 7px; color: #b8c6c9; overflow-wrap: anywhere; }
+    .pick.current { color: var(--mint); border-color: #759a6f; background: #24372b; }
+    .pick.finished { color: var(--text); background: #20292e; }
+    .pick-number { font: .79rem var(--mono); color: var(--muted); }
+    .pick.current .pick-number { color: var(--mint); }
+    .pick-name { font-weight: 750; }
+    .pick .grade { margin-left: auto; min-height: 19px; min-width: 22px; font-size: .72rem; }
+    dialog { width: min(540px, calc(100% - 28px)); max-height: calc(100% - 28px); padding: 0; color: var(--text); background: var(--surface); border: 1px solid #496067; border-radius: var(--radius); box-shadow: 0 20px 65px #0009; }
+    dialog::backdrop { background: #090f12c7; }
+    dialog.wide { width: min(736px, calc(100% - 28px)); }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .icon-close { border: 1px solid #3a494f; background: transparent; color: var(--text); border-radius: 7px; width: 34px; height: 34px; font-size: 1.4rem; line-height: 1; }
+    .icon-close:hover { background: #2a373e; }
+    .dialog-body { padding: 17px 20px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+    .check-summary { margin: 11px 0; }
+    .config-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 13px; max-height: min(42vh, 380px); overflow: auto; padding: 4px; margin: -4px; scrollbar-color: #536267 var(--inset); }
+    .config-player { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 57px 50px; gap: 5px; align-items: center; background: var(--inset); border-radius: 7px; padding: 5px; }
+    .config-player input, .config-player select { padding: 4px 5px; min-width: 0; min-height: 34px; }
+    .config-player .btn { padding-inline: 5px; }
+    .member-status { color: var(--muted); font-size: .75rem; text-align: center; }
+    .add-form { display: grid; grid-template-columns: minmax(0, 1fr) 78px auto; align-items: end; gap: 8px; margin-top: 14px; }
+    .add-form label { display: grid; gap: 3px; font-size: .875rem; color: var(--muted); }
+    input, select { min-height: 40px; border-radius: 6px; border: 1px solid #43535b; color: var(--text); background: #141c20; padding: 6px 8px; }
+    .order-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 13px 0; }
+    .order-list button { display: grid; justify-items: start; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+    .order-list button[aria-pressed='true'] { color: var(--mint); border-color: var(--mint); background: #25382a; }
+    .order-list small { font: .78rem var(--mono); color: var(--muted); }
+    .form-status { margin-top: 8px; min-height: 21px; color: var(--danger); font-size: .875rem; overflow-wrap: anywhere; }
+    .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+    @media (max-width: 970px) {
+      .wrap { width: calc(100% - 36px); }
+      .workspace, .summary-grid { grid-template-columns: minmax(0, 1fr) minmax(0, .78fr); }
+    }
+    @media (max-width: 780px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .pool-panel { grid-row: 1; }
+    }
+    @media (max-width: 590px) {
+      .wrap { width: calc(100% - 26px); }
+      .topbar .wrap { min-height: 57px; }
+      #save-state { display: none; }
+      #save-state.unsaved { display: flex; font-size: .75rem; }
+      main { padding-block: 24px; }
+      .page-head { align-items: flex-start; flex-direction: column; gap: 11px; margin-bottom: 15px; }
+      .summary-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .on-clock, .progress { padding: 15px 16px; }
+      .on-clock { min-height: 163px; }
+      .progress-stats { margin-top: 11px; }
+      .score strong { font-size: 2rem; }
+      .workspace { margin-block: 10px; gap: 10px; }
+      .config-list { grid-template-columns: minmax(0, 1fr); }
+      .order-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dialog-head, .dialog-body, .dialog-actions { padding-inline: 13px; }
+    }
+    @media (max-width: 370px) {
+      .roster-scroll, .sequence-scroll { margin-inline: 8px; }
+      .add-form { grid-template-columns: minmax(0, 1fr) 63px; }
+      .add-form button { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span>茶超联赛</div>
+      <div class="tools">
+        <span class="status" id="save-state"><i class="dot" aria-hidden="true"></i><span id="save-label">本机保存</span></span>
+        <button class="btn small" type="button" id="manage">管理名单</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>茶超选秀控制台</h1>
+        <p class="sub">4 支队伍 · 4 轮蛇形选秀 · 每队每档 1 人（含队长）</p>
+      </div>
+      <div class="tools">
+        <button class="btn quiet" type="button" id="undo">撤销上一签</button>
+        <button class="btn quiet" type="button" id="reset">重置选秀</button>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <section class="panel on-clock" aria-labelledby="clock-title">
+        <div class="pitch" aria-hidden="true"></div>
+        <div>
+          <div class="status clock-label"><i class="dot" aria-hidden="true"></i><span id="clock-label"></span></div>
+          <h2 class="clock-title" id="clock-title" tabindex="-1"></h2>
+          <div class="inline clock-meta" id="clock-meta"></div>
+        </div>
+        <div class="tools clock-actions">
+          <button class="btn primary" type="button" id="random">随机选人</button>
+          <button class="btn" type="button" id="simulate">一键模拟</button>
+        </div>
+      </section>
+      <section class="panel progress" aria-labelledby="progress-title">
+        <div class="inline progress-head">
+          <h2 id="progress-title">选秀进度</h2>
+          <span class="status validation-badge" id="validation-badge"><i class="dot" aria-hidden="true"></i><span id="validation-label"></span></span>
+        </div>
+        <p class="score"><strong id="done-count">00</strong> / <span id="total-count">16</span></p>
+        <div class="segmented" id="segments" role="progressbar" aria-label="选秀进度" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0"></div>
+        <div class="progress-stats" id="stats"></div>
+      </section>
+    </div>
+    <div class="feedback warn" id="validation" role="status" hidden></div>
+    <div class="feedback" id="notice" role="status" hidden></div>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="roster-title">
+        <div class="panel-head">
+          <div><h2 id="roster-title">实时阵容</h2><p class="sub" id="order-note">按首轮顺位排列</p></div>
+          <button class="btn small" type="button" id="order" aria-describedby="order-note">调整顺位</button>
+        </div>
+        <div class="table-scroll roster-scroll" tabindex="0" role="region" aria-label="各队实时阵容，可横向滚动">
+          <table class="roster" id="roster" aria-label="各队实时阵容"></table>
+        </div>
+      </section>
+      <section class="panel pool-panel" aria-labelledby="pool-title">
+        <div class="panel-head">
+          <div><h2 id="pool-title">候选球员</h2><p class="sub" id="pool-sub">点击球员确认本签</p></div>
+          <span class="count" id="pool-count"></span>
+        </div>
+        <div class="pool" id="pool"></div>
+        <p class="sub pool-note" id="pool-note"></p>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="sequence-title">
+      <div class="panel-head">
+        <div><h2 id="sequence-title">蛇形选人顺位</h2><p class="sub">奇数轮正序，偶数轮倒序</p></div>
+      </div>
+      <div class="table-scroll sequence-scroll" tabindex="0" role="region" aria-label="四轮选人顺位，可横向滚动">
+        <table class="sequence" id="sequence" aria-label="四轮选人顺位"></table>
+      </div>
+    </section>
+    <noscript><p class="feedback warn">请启用 JavaScript 后重新打开页面。</p></noscript>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <h2 id="dialog-title"></h2>
+      <button class="icon-close" type="button" id="close-dialog" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body" id="dialog-body"></div>
+    <div class="dialog-actions" id="dialog-actions"></div>
+  </dialog>
+
+  <script>
+    'use strict';
+
+    const GRADES = ['S', 'A', 'B', 'C', 'GK'];
+    const DEFAULT_GROUPS = {
+      S: ['498', '小鹿', '可可', '余初九'],
+      A: ['夏季雨', '李李', '小羊', '苏袜'],
+      B: ['安安', '老姨', '美伢', '荷包蛋'],
+      C: ['怼怼', '芒果', '芙芙', '菲菲', 'UU', '雾蒙蒙'],
+      GK: ['余想', '苹果', '雪桃', '小涵']
+    };
+    const CAPTAIN_NAMES = ['可可', '苏袜', '余初九', '余想'];
+    const DEFAULT_PLAYERS = GRADES.flatMap(grade => DEFAULT_GROUPS[grade].map((name, index) => ({
+      id: `${grade}-${index}`, name, grade
+    })));
+    const CAPTAINS = CAPTAIN_NAMES.map(name => DEFAULT_PLAYERS.find(player => player.name === name).id);
+    const ROUNDS = GRADES.length - 1;
+    const TOTAL_PICKS = CAPTAINS.length * ROUNDS;
+    const STORAGE_KEY = 'chaochao-draft-v1';
+
+    const $ = id => document.getElementById(id);
+    const safe = value => String(value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+    const gradeTag = grade => `<span class="grade grade-${grade.toLowerCase()}">${grade}</span>`;
+    const pickNumber = index => String(index + 1).padStart(2, '0');
+    const normalizeName = name => name.normalize('NFKC').trim().toLowerCase();
+
+    function createDefault() {
+      return { players: DEFAULT_PLAYERS.map(player => ({ ...player })), order: [...CAPTAINS], picks: [] };
+    }
+
+    function snakeOrder(order) {
+      const reverse = [...order].reverse();
+      return Array.from({ length: ROUNDS }, (_, round) => round % 2 === 0 ? order : reverse).flat();
+    }
+
+    function snapshot(state) {
+      const schedule = snakeOrder(state.order);
+      const players = new Map(state.players.map(player => [player.id, player]));
+      const teams = new Map(state.order.map(id => [id, [players.get(id)]]));
+      state.picks.forEach((id, index) => teams.get(schedule[index]).push(players.get(id)));
+      const assigned = new Set([...CAPTAINS, ...state.picks]);
+      const free = state.players.filter(player => !assigned.has(player.id));
+      const captain = schedule[state.picks.length];
+      const needed = captain ? GRADES.filter(grade => !teams.get(captain).some(player => player.grade === grade)) : [];
+      return { schedule, players, teams, free, captain, needed };
+    }
+
+    function structuralErrors(state) {
+      if (!state || !Array.isArray(state.players) || !Array.isArray(state.order) || !Array.isArray(state.picks)) {
+        return ['名单格式无效。'];
+      }
+      const errors = [];
+      const names = new Set();
+      const ids = new Set();
+      state.players.forEach(player => {
+        if (!player || typeof player.id !== 'string' || !/^[a-z0-9-]+$/i.test(player.id) || ids.has(player.id)) {
+          errors.push('名单中有无效或重复的球员编号。');
+          return;
+        }
+        ids.add(player.id);
+        if (typeof player.name !== 'string' || !normalizeName(player.name) || [...player.name].length > 24 || /[\x00-\x1f\x7f]/.test(player.name)) {
+          errors.push('球员姓名需填写 1–24 个字符。');
+        } else if (names.has(normalizeName(player.name))) {
+          errors.push(`球员「${player.name}」重名。`);
+        } else {
+          names.add(normalizeName(player.name));
+        }
+        if (!GRADES.includes(player.grade)) errors.push('评级须为 S、A、B、C 或 GK。');
+      });
+      if (state.order.length !== CAPTAINS.length || CAPTAINS.some(id => !ids.has(id) || !state.order.includes(id))) {
+        errors.push('首轮顺位须包含四位队长，每人一次。');
+      }
+      if (state.picks.length > TOTAL_PICKS || new Set(state.picks).size !== state.picks.length ||
+          state.picks.some(id => !ids.has(id) || CAPTAINS.includes(id))) {
+        errors.push('选签记录包含重复、缺失或已预留的球员。');
+      }
+      if (errors.length) return errors;
+
+      for (const team of snapshot(state).teams.values()) {
+        const used = new Set();
+        for (const player of team) {
+          if (used.has(player.grade)) errors.push(`${team[0].name}队的 ${player.grade} 档重复。`);
+          used.add(player.grade);
+        }
+      }
+      return [...new Set(errors)];
+    }
+
+    function shortages(state, view = snapshot(state)) {
+      return GRADES.flatMap(grade => {
+        const slots = state.order.filter(id => !view.teams.get(id).some(player => player.grade === grade)).length;
+        const available = view.free.filter(player => player.grade === grade).length;
+        return available < slots ? [`${grade} 档还缺 ${slots - available} 人（剩余 ${available} 人，需 ${slots} 人）。`] : [];
+      });
+    }
+
+    function candidates(view) {
+      return view.free.filter(player => view.needed.includes(player.grade));
+    }
+
+    function simulate(state, rng = Math.random) {
+      if (structuralErrors(state).length || shortages(state).length) return null;
+      const next = { ...state, picks: [...state.picks] };
+      while (next.picks.length < TOTAL_PICKS) {
+        const options = candidates(snapshot(next));
+        if (!options.length) return null;
+        next.picks.push(options[Math.floor(rng() * options.length)].id);
+      }
+      return next;
+    }
+
+    let storageAvailable = true;
+    let initialNotice = '';
+
+    function restore() {
+      let saved;
+      try {
+        saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === null) {
+          const state = createDefault();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          return state;
+        }
+      } catch {
+        storageAvailable = false;
+        return createDefault();
+      }
+      try {
+        const state = JSON.parse(saved);
+        if (!structuralErrors(state).length) return state;
+      } catch {
+        // An unreadable local record falls back to the default list.
+      }
+      initialNotice = '本机记录无法读取，已载入默认名单。';
+      return createDefault();
+    }
+
+    let state = restore();
+
+    function commit(next, message) {
+      state = next;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        storageAvailable = true;
+      } catch {
+        storageAvailable = false;
+      }
+      render(message);
+    }
+
+    function renderRoster(view) {
+      const columns = state.order.map((id, index) => `<th scope="col" class="${id === view.captain ? 'on-team' : ''}">
+        <span class="draft-position">第 ${index + 1} 顺位</span><span class="team">${safe(view.players.get(id).name)}队</span></th>`).join('');
+      const rows = GRADES.map(grade => {
+        const cells = state.order.map(id => {
+          const player = view.teams.get(id).find(member => member.grade === grade);
+          const content = player ? `<span class="team-player">${safe(player.name)}</span>${id === player.id ? '<span class="cap">队长</span>' : ''}` :
+            '<span class="empty-slot" aria-label="待选">—</span>';
+          return `<td class="${id === view.captain ? 'on-team' : ''}">${content}</td>`;
+        }).join('');
+        return `<tr><th scope="row">${gradeTag(grade)}</th>${cells}</tr>`;
+      }).join('');
+      $('roster').innerHTML = `<thead><tr><th scope="col">评级</th>${columns}</tr></thead><tbody>${rows}</tbody>`;
+    }
+
+    function renderPool(view, invalid) {
+      const done = !view.captain;
+      $('pool-title').textContent = done ? '剩余替补' : '候选球员';
+      $('pool-sub').textContent = done ? '未被选中的球员' : invalid ? '请先修正名单配置' : '点击球员确认本签';
+      $('pool-count').textContent = `${view.free.length} 人`;
+      $('pool-note').textContent = done || invalid ? '' : '当前队伍已满的评级会置灰。';
+      $('pool-note').hidden = done || invalid;
+      const rows = GRADES.map(grade => {
+        const players = view.free.filter(player => player.grade === grade);
+        if (done && !players.length) return '';
+        const names = players.map(player => done ? `<span class="pool-player">${safe(player.name)}</span>` :
+          `<button type="button" class="pool-player" data-player="${safe(player.id)}" ${!invalid && view.needed.includes(grade) ? '' : 'disabled'}>${safe(player.name)}</button>`).join('');
+        return `<div class="pool-row">${gradeTag(grade)}<div class="pool-names">${names || '<span class="sub">已选完</span>'}</div></div>`;
+      }).join('');
+      $('pool').innerHTML = rows || '<p class="sub pool-empty">没有剩余替补。</p>';
+    }
+
+    function renderSequence(view) {
+      const rows = Array.from({ length: ROUNDS }, (_, round) => {
+        const first = round * CAPTAINS.length;
+        const cells = view.schedule.slice(first, first + CAPTAINS.length).map((id, offset) => {
+          const index = first + offset;
+          const selected = view.players.get(state.picks[index]);
+          const current = index === state.picks.length;
+          return `<td><div class="pick ${selected ? 'finished' : current ? 'current' : ''}" ${current ? 'aria-current="step"' : ''}>
+            <span class="pick-number">#${pickNumber(index)}</span><span>${safe(view.players.get(id).name)}队</span>
+            ${selected ? `<span class="pick-name">${safe(selected.name)}</span>${gradeTag(selected.grade)}` : ''}</div></td>`;
+        }).join('');
+        return `<tr><th scope="row">第 ${round + 1} 轮<span class="round-dir">${round % 2 === 0 ? '正序' : '倒序'}</span></th>${cells}</tr>`;
+      }).join('');
+      $('sequence').innerHTML = `<tbody>${rows}</tbody>`;
+    }
+
+    function render(message = '') {
+      const view = snapshot(state);
+      const issues = shortages(state, view);
+      const count = state.picks.length;
+      const left = TOTAL_PICKS - count;
+      const invalid = issues.length > 0;
+      const done = count === TOTAL_PICKS;
+      $('save-state').classList.toggle('unsaved', !storageAvailable);
+      $('save-label').textContent = storageAvailable ? '本机保存' : '本机未保存';
+      $('clock-label').textContent = done ? '选秀结束' : `第 ${1 + Math.floor(count / CAPTAINS.length)} 轮 · 第 ${pickNumber(count)} 签`;
+      $('clock-title').textContent = done ? '四队阵容已就绪' : `轮到 ${view.players.get(view.captain).name}队`;
+      $('clock-meta').innerHTML = done ? `已完成 ${TOTAL_PICKS} 签，剩余 ${view.free.length} 名替补` :
+        `<span>本队缺少</span>${view.needed.map(gradeTag).join('')}`;
+      $('done-count').textContent = String(count).padStart(2, '0');
+      $('segments').setAttribute('aria-valuenow', count);
+      $('segments').innerHTML = Array.from({ length: TOTAL_PICKS }, (_, index) => `<i class="${index < count ? 'done' : ''}"></i>`).join('');
+      $('stats').innerHTML = `<span><b>${count}</b>已选</span><span><b>${left}</b>待选</span>
+        <span><b>${invalid ? '—' : view.free.length - left}</b>${done ? '剩余替补' : '预计替补'}</span>`;
+      $('validation-label').textContent = invalid ? '名单需调整' : '名单校验通过';
+      $('validation-badge').classList.toggle('invalid', invalid);
+      $('validation').hidden = !invalid;
+      $('validation').innerHTML = invalid ? `<strong>补齐下列评级后可继续选人。</strong><ul>${issues.map(issue => `<li>${safe(issue)}</li>`).join('')}</ul>` : '';
+      $('notice').hidden = !message;
+      $('notice').textContent = message;
+      $('random').disabled = done || invalid;
+      $('simulate').disabled = done || invalid;
+      $('undo').disabled = count === 0;
+      $('reset').disabled = count === 0;
+      $('order').disabled = count > 0;
+      $('order-note').textContent = count ? '按首轮顺位排列 · 已开选，顺位锁定' : '按首轮顺位排列';
+      renderRoster(view);
+      renderPool(view, invalid);
+      renderSequence(view);
+    }
+
+    const dialog = $('dialog');
+
+    function openDialog(title, body, actions, wide = false) {
+      $('dialog-title').textContent = title;
+      $('dialog-body').innerHTML = body;
+      $('dialog-actions').innerHTML = actions;
+      dialog.classList.toggle('wide', wide);
+      dialog.showModal();
+      $('cancel-dialog')?.addEventListener('click', () => dialog.close());
+    }
+
+    const cancelButton = '<button type="button" class="btn quiet" id="cancel-dialog">取消</button>';
+
+    function confirmAction(title, body, label, action, danger = false) {
+      openDialog(title, body, `${cancelButton}<button type="button" class="btn ${danger ? 'danger' : 'primary'}" id="confirm-dialog">${label}</button>`);
+      $('confirm-dialog').addEventListener('click', () => {
+        dialog.close();
+        action();
+        $('clock-title').focus({ preventScroll: true });
+      });
+    }
+
+    function selectPlayer(id, random = false) {
+      const view = snapshot(state);
+      const player = candidates(view).find(option => option.id === id);
+      if (!player || shortages(state, view).length) return;
+      const team = view.players.get(view.captain).name;
+      const number = pickNumber(state.picks.length);
+      confirmAction(random ? '确认随机选人' : '确认选人',
+        `<p>第 ${number} 签 · <strong>${safe(team)}队</strong></p><p class="check-summary inline">${gradeTag(player.grade)} <strong>${safe(player.name)}</strong></p>`,
+        '确认选入', () => commit({ ...state, picks: [...state.picks, id] }, `第 ${number} 签 · ${team}队选入 ${player.name}（${player.grade}）。`));
+    }
+
+    function editOrder() {
+      if (state.picks.length) return;
+      const order = [...state.order];
+      const view = snapshot(state);
+      let first = null;
+      openDialog('调整首轮顺位', '<p class="sub">依次点击两个顺位交换。第 2、4 轮会自动倒序。</p><div class="order-list" id="order-items"></div><p class="sub" id="order-feedback" role="status">请选择第一个顺位。</p>',
+        `${cancelButton}<button type="button" class="btn primary" id="save-order">保存顺位</button>`);
+      const list = $('order-items');
+      const draw = () => {
+        list.innerHTML = order.map((id, index) => `<button class="btn" type="button" data-pos="${index}" aria-pressed="${first === index}"><small>第 ${index + 1} 顺位</small>${safe(view.players.get(id).name)}队</button>`).join('');
+      };
+      draw();
+      list.addEventListener('click', event => {
+        const button = event.target.closest('button[data-pos]');
+        if (!button) return;
+        const index = Number(button.dataset.pos);
+        if (first === null) {
+          first = index;
+          $('order-feedback').textContent = `已选第 ${index + 1} 顺位，请选择交换对象。`;
+        } else if (first === index) {
+          first = null;
+          $('order-feedback').textContent = '已取消选择。';
+        } else {
+          [order[first], order[index]] = [order[index], order[first]];
+          $('order-feedback').textContent = `已交换第 ${first + 1} 和第 ${index + 1} 顺位。`;
+          first = null;
+        }
+        draw();
+        list.querySelector(`[data-pos="${index}"]`).focus();
+      });
+      $('save-order').addEventListener('click', () => {
+        dialog.close();
+        commit({ ...state, order }, '首轮顺位已保存，阵容和蛇形顺位已更新。');
+      });
+    }
+
+    function gradeOptions(selected) {
+      return GRADES.map(grade => `<option value="${grade}" ${selected === grade ? 'selected' : ''}>${grade}</option>`).join('');
+    }
+
+    function managePlayers() {
+      let players = state.players.map(player => ({ ...player }));
+      const drafted = new Set(state.picks);
+      openDialog('管理名单',
+        `<p class="sub">可一次修改多位球员，再统一保存。队长和已选球员会占用所在队的评级名额。</p>
+         <div id="config-check" class="check-summary feedback" role="status"></div>
+         <div class="config-list" id="config-list" aria-label="名单编辑"></div>
+         <form class="add-form" id="add-form">
+           <label>新球员姓名<input id="new-name" placeholder="输入姓名" maxlength="48" required></label>
+           <label>评级<select id="new-grade">${gradeOptions('C')}</select></label>
+           <button type="submit" class="btn">添加球员</button>
+         </form>
+         <p class="form-status" id="form-status" role="status"></p>`,
+        `${cancelButton}<button type="button" class="btn primary" id="save-players">保存名单</button>`, true);
+      const list = $('config-list');
+      const draw = () => {
+        list.innerHTML = players.map(player => {
+          const name = safe(player.name);
+          const locked = CAPTAINS.includes(player.id) ? '队长' : drafted.has(player.id) ? '已选' : '';
+          return `<div class="config-player" data-row="${safe(player.id)}">
+            <input type="text" data-field="name" aria-label="${name}的姓名" value="${name}" maxlength="48">
+            <select data-field="grade" aria-label="${name}的评级">${gradeOptions(player.grade)}</select>
+            ${locked ? `<span class="member-status">${locked}</span>` : `<button type="button" class="btn quiet small" data-remove aria-label="移除 ${name}">移除</button>`}
+          </div>`;
+        }).join('');
+      };
+      const updateCheck = () => {
+        const pending = { ...state, players };
+        const errors = structuralErrors(pending);
+        const gaps = errors.length ? [] : shortages(pending);
+        const issues = [...errors, ...gaps];
+        const check = $('config-check');
+        check.classList.toggle('warn', issues.length > 0);
+        check.textContent = issues.length ? issues.join(' ') : `校验通过 · ${players.length} 人 · 预计 ${players.length - CAPTAINS.length - TOTAL_PICKS} 名替补`;
+        $('save-players').disabled = errors.length > 0;
+        return errors.length === 0;
+      };
+      draw();
+      updateCheck();
+      list.addEventListener('input', event => {
+        const field = event.target.dataset.field;
+        if (!field) return;
+        const player = players.find(item => item.id === event.target.closest('[data-row]').dataset.row);
+        player[field] = field === 'name' ? event.target.value.trim() : event.target.value;
+        $('form-status').textContent = '';
+        updateCheck();
+      });
+      list.addEventListener('click', event => {
+        const button = event.target.closest('button[data-remove]');
+        if (!button) return;
+        const id = button.closest('[data-row]').dataset.row;
+        const index = players.findIndex(player => player.id === id);
+        players = players.filter(player => player.id !== id);
+        draw();
+        updateCheck();
+        (list.children[Math.min(index, players.length - 1)]?.querySelector('input') || $('new-name')).focus();
+      });
+      $('add-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const name = $('new-name').value.trim();
+        if (!normalizeName(name) || [...name].length > 24 || /[\x00-\x1f\x7f]/.test(name)) {
+          $('form-status').textContent = '球员姓名需填写 1–24 个字符。';
+          return;
+        }
+        if (players.some(player => normalizeName(player.name) === normalizeName(name))) {
+          $('form-status').textContent = `球员「${name}」已在名单中。`;
+          return;
+        }
+        const id = globalThis.crypto?.randomUUID?.() || `p-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        players.push({ id, name, grade: $('new-grade').value });
+        $('new-name').value = '';
+        $('form-status').textContent = '';
+        draw();
+        updateCheck();
+        list.scrollTop = list.scrollHeight;
+        $('new-name').focus();
+      });
+      $('save-players').addEventListener('click', () => {
+        if (!updateCheck()) return;
+        const gaps = shortages({ ...state, players });
+        dialog.close();
+        commit({ ...state, players }, gaps.length ? '名单已保存。' : '名单已保存，评级与名额校验通过。');
+      });
+    }
+
+    $('close-dialog').addEventListener('click', () => dialog.close());
+    $('manage').addEventListener('click', managePlayers);
+    $('order').addEventListener('click', editOrder);
+    $('pool').addEventListener('click', event => {
+      const button = event.target.closest('button[data-player]');
+      if (button && !button.disabled) selectPlayer(button.dataset.player);
+    });
+    $('random').addEventListener('click', () => {
+      const options = candidates(snapshot(state));
+      if (options.length) selectPlayer(options[Math.floor(Math.random() * options.length)].id, true);
+    });
+    $('simulate').addEventListener('click', () => {
+      const next = simulate(state);
+      if (next && next.picks.length > state.picks.length) {
+        const count = next.picks.length - state.picks.length;
+        commit(next, `模拟完成 · 已选完剩余 ${count} 签。`);
+        $('clock-title').focus({ preventScroll: true });
+      }
+    });
+    $('undo').addEventListener('click', () => {
+      const id = state.picks.at(-1);
+      if (!id) return;
+      const player = state.players.find(item => item.id === id);
+      commit({ ...state, picks: state.picks.slice(0, -1) }, `已撤销第 ${pickNumber(state.picks.length - 1)} 签，${player.name}回到候选池。`);
+      if (!state.picks.length) $('clock-title').focus({ preventScroll: true });
+    });
+    $('reset').addEventListener('click', () => {
+      confirmAction('重置选秀', '<p>清空全部选签，回到首轮第 1 签。当前名单、评级和首轮顺位会保留。</p>',
+        '确认重置', () => commit({ ...state, picks: [] }, '选秀已重置，回到首轮第 1 签。'), true);
+    });
+
+    render(initialNotice);
+  </script>
+</body>
+</html>
