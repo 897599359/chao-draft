@@ -298,13 +298,17 @@
       INJ: ['千涵', '嘟嘟', '优优']
     };
     const CAPTAIN_NAMES = ['可可', '苏袜', '余初九', '余想'];
+    const DEFAULT_ORDER_NAMES = ['可可', '苏袜', '余想', '余初九'];
     const DEFAULT_PLAYERS = GRADES.flatMap(grade => DEFAULT_GROUPS[grade].map((name, index) => ({
       id: `${grade}-${index}`, name, grade
     })));
-    const CAPTAINS = CAPTAIN_NAMES.map(name => DEFAULT_PLAYERS.find(player => player.name === name).id);
+    const captainId = name => DEFAULT_PLAYERS.find(player => player.name === name).id;
+    const CAPTAINS = CAPTAIN_NAMES.map(captainId);
+    const DEFAULT_ORDER = DEFAULT_ORDER_NAMES.map(captainId);
     const ROUNDS = GRADES.length - 1;
     const TOTAL_PICKS = CAPTAINS.length * ROUNDS;
     const STORAGE_KEY = 'chaochao-draft-week-2-v1';
+    const ORDER_VERSION = 2;
 
     const $ = id => document.getElementById(id);
     const safe = value => String(value).replace(/[&<>"']/g, character => ({
@@ -316,7 +320,7 @@
     const normalizeName = name => name.normalize('NFKC').trim().toLowerCase();
 
     function createDefault() {
-      return { players: DEFAULT_PLAYERS.map(player => ({ ...player })), order: [...CAPTAINS], picks: [] };
+      return { players: DEFAULT_PLAYERS.map(player => ({ ...player })), order: [...DEFAULT_ORDER], picks: [], orderVersion: ORDER_VERSION };
     }
 
     function snakeOrder(order) {
@@ -430,13 +434,22 @@
     let storageAvailable = true;
     let initialNotice = '';
 
+    function saveState(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        storageAvailable = true;
+      } catch {
+        storageAvailable = false;
+      }
+    }
+
     function restore() {
       let saved;
       try {
         saved = localStorage.getItem(STORAGE_KEY);
         if (saved === null) {
           const state = createDefault();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          saveState(state);
           return state;
         }
       } catch {
@@ -445,7 +458,14 @@
       }
       try {
         const state = JSON.parse(saved);
-        if (!structuralErrors(state).length) return state;
+        if (!structuralErrors(state).length) {
+          if (state.orderVersion !== undefined) return state;
+          const usesOldDefault = !state.picks.length && state.order.every((id, index) => id === CAPTAINS[index]);
+          const order = usesOldDefault ? [...DEFAULT_ORDER] : state.order;
+          const upgraded = { ...state, order, orderVersion: ORDER_VERSION };
+          saveState(upgraded);
+          return upgraded;
+        }
       } catch {
         // An unreadable local record falls back to the default list.
       }
@@ -457,12 +477,7 @@
 
     function commit(next, message) {
       state = next;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        storageAvailable = true;
-      } catch {
-        storageAvailable = false;
-      }
+      saveState(state);
       render(message);
     }
 
