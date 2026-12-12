@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111619">
-  <meta name="description" content="茶超联赛四队蛇形选秀控制台，含实时阵容、评级管理和替补名单。">
-  <title>茶超选秀控制台</title>
+  <meta name="description" content="茶超足球训练营第二周选秀，含邢教练评级、五轮蛇形选位和伤病池名额管理。">
+  <title>茶超选秀控制台 · 第二周</title>
   <style>
     :root {
       color-scheme: dark;
@@ -48,6 +48,7 @@
     h2 { font-size: 1.15rem; line-height: 1.3; }
     .sub { color: var(--muted); font-size: .875rem; }
     .page-head .sub { margin-top: 7px; }
+    .week-label { margin-bottom: 4px; color: var(--mint); font-size: .875rem; font-weight: 750; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 13px; border: 1px solid #3a494f; border-radius: 8px; color: var(--text); background: #20292e; font-size: .875rem; font-weight: 700; white-space: nowrap; }
     .btn:hover:not(:disabled) { background: #2a373e; border-color: #5e727b; }
     .btn:disabled { color: #7f8f95; background: transparent; border-color: #303b41; }
@@ -76,7 +77,7 @@
     .validation-badge.invalid { color: var(--danger); }
     .score { margin-top: 5px; color: var(--muted); font: 600 1.02rem var(--mono); }
     .score strong { color: var(--text); font-size: 2.65rem; letter-spacing: -.08em; }
-    .segmented { margin-top: 10px; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; }
+    .segmented { margin-top: 10px; display: grid; grid-template-columns: repeat(var(--picks), minmax(0, 1fr)); gap: 4px; }
     .segmented i { height: 6px; border-radius: 2px; background: #354147; }
     .segmented i.done { background: var(--mint); }
     .progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 15px; gap: 8px; }
@@ -94,7 +95,7 @@
     table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .875rem; }
     .roster { table-layout: fixed; min-width: 455px; }
     .roster :is(th, td) { height: 39px; padding: 6px 7px; text-align: left; border-bottom: 1px solid #2b363b; vertical-align: middle; overflow-wrap: anywhere; }
-    .roster :is(th, td):first-child { width: 57px; padding-left: 9px; }
+    .roster :is(th, td):first-child { width: 73px; padding-left: 9px; }
     .roster thead th { height: 56px; color: var(--muted); background: var(--inset); font-weight: 600; }
     .roster thead th:first-child { border-radius: 8px 0 0 8px; }
     .roster thead th:last-child { border-radius: 0 8px 8px 0; }
@@ -105,6 +106,7 @@
     .roster .on-team .draft-position { color: var(--mint); }
     .team-player { font-weight: 700; }
     .cap { display: inline-block; margin-left: 4px; vertical-align: 1px; padding: 0 4px; border: 1px solid #506750; color: #bee5b3; border-radius: 4px; font-size: .6875rem; }
+    .replacement { color: #eed3ff; border-color: #6b557d; background: #392e47; }
     .empty-slot { color: #7b8c92; }
     .grade { --tag: #d0d7db; --tag-bg: #303a3b; display: inline-grid; min-width: 27px; min-height: 23px; padding: 1px 5px; place-items: center; border: 1px solid color-mix(in srgb, var(--tag) 25%, var(--tag-bg)); border-radius: 5px; color: var(--tag); background: var(--tag-bg); font: 750 .82rem var(--mono); white-space: nowrap; }
     .grade-s { --tag: #ffd68e; --tag-bg: #392f24; }
@@ -112,13 +114,15 @@
     .grade-b { --tag: #abd7ff; --tag-bg: #253846; }
     .grade-c { --tag: #dec1ff; --tag-bg: #392e47; }
     .grade-gk { --tag: #ffbdb0; --tag-bg: #432f2d; }
+    .grade-inj { --tag: #ffd28e; --tag-bg: #433725; }
     .pool { margin-inline: 19px; }
-    .pool-row { display: grid; grid-template-columns: 33px minmax(0, 1fr); gap: 9px; align-items: start; min-height: 43px; padding: 7px 0; border-top: 1px solid #2e393e; }
+    .pool-row { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 9px; align-items: start; min-height: 43px; padding: 7px 0; border-top: 1px solid #2e393e; }
     .pool-row .grade { justify-self: start; margin-top: 3px; }
     .pool-names { display: flex; flex-wrap: wrap; align-items: center; min-height: 30px; gap: 5px; }
     .pool-player { display: inline-flex; align-items: center; min-height: 31px; max-width: 100%; padding: 3px 8px; text-align: left; border: 1px solid #405159; border-radius: 6px; background: #222e34; color: var(--text); font-size: .875rem; overflow-wrap: anywhere; }
     button.pool-player:hover:not(:disabled) { border-color: var(--mint); color: var(--mint); background: #293c2e; }
     button.pool-player:disabled { color: #9aa9af; background: #1a2226; border-color: #303a3f; }
+    button.pool-player.replacement { color: #eed3ff; border-color: #8a6e9f; background: #392e47; }
     .pool-note { margin: 10px 19px 15px; }
     .pool-empty { padding: 12px 0 16px; border-top: 1px solid #2e393e; }
     .pool-row:last-child { padding-bottom: 10px; }
@@ -144,7 +148,7 @@
     .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
     .check-summary { margin: 11px 0; }
     .config-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 13px; max-height: min(42vh, 380px); overflow: auto; padding: 4px; margin: -4px; scrollbar-color: #536267 var(--inset); }
-    .config-player { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 57px 50px; gap: 5px; align-items: center; background: var(--inset); border-radius: 7px; padding: 5px; }
+    .config-player { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 78px 50px; gap: 5px; align-items: center; background: var(--inset); border-radius: 7px; padding: 5px; }
     .config-player input, .config-player select { padding: 4px 5px; min-width: 0; min-height: 34px; }
     .config-player .btn { padding-inline: 5px; }
     .member-status { color: var(--muted); font-size: .75rem; text-align: center; }
@@ -184,7 +188,7 @@
     }
     @media (max-width: 370px) {
       .roster-scroll, .sequence-scroll { margin-inline: 8px; }
-      .add-form { grid-template-columns: minmax(0, 1fr) 63px; }
+      .add-form { grid-template-columns: minmax(0, 1fr) 78px; }
       .add-form button { grid-column: 1 / -1; }
     }
   </style>
@@ -202,8 +206,9 @@
   <main class="wrap">
     <div class="page-head">
       <div>
+        <p class="week-label">茶超足球训练营 · 第二周 · 邢教练评级</p>
         <h1>茶超选秀控制台</h1>
-        <p class="sub">4 支队伍 · 4 轮蛇形选秀 · 每队每档 1 人（含队长）</p>
+        <p class="sub">4 支队伍 · 5 轮蛇形选秀 · 每队 6 人（含队长）</p>
       </div>
       <div class="tools">
         <button class="btn quiet" type="button" id="undo">撤销上一签</button>
@@ -229,11 +234,12 @@
           <h2 id="progress-title">选秀进度</h2>
           <span class="status validation-badge" id="validation-badge"><i class="dot" aria-hidden="true"></i><span id="validation-label"></span></span>
         </div>
-        <p class="score"><strong id="done-count">00</strong> / <span id="total-count">16</span></p>
-        <div class="segmented" id="segments" role="progressbar" aria-label="选秀进度" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0"></div>
+        <p class="score"><strong id="done-count">00</strong> / <span id="total-count"></span></p>
+        <div class="segmented" id="segments" role="progressbar" aria-label="选秀进度" aria-valuemin="0" aria-valuenow="0"></div>
         <div class="progress-stats" id="stats"></div>
       </section>
     </div>
+    <p class="feedback" id="replacement-rule">每队各有 1 名 S、A、B、C 和门将档球员。已有 1 名 C 档的队伍可再选 1 名 C 档替代伤病池位，全场限 1 队。<strong id="replacement-status"></strong></p>
     <div class="feedback warn" id="validation" role="status" hidden></div>
     <div class="feedback" id="notice" role="status" hidden></div>
 
@@ -259,10 +265,10 @@
 
     <section class="panel" aria-labelledby="sequence-title">
       <div class="panel-head">
-        <div><h2 id="sequence-title">蛇形选人顺位</h2><p class="sub">奇数轮正序，偶数轮倒序</p></div>
+        <div><h2 id="sequence-title">蛇形选人顺位</h2><p class="sub">首轮按流水榜设置 · 奇数轮正序，偶数轮倒序</p></div>
       </div>
-      <div class="table-scroll sequence-scroll" tabindex="0" role="region" aria-label="四轮选人顺位，可横向滚动">
-        <table class="sequence" id="sequence" aria-label="四轮选人顺位"></table>
+      <div class="table-scroll sequence-scroll" tabindex="0" role="region" aria-label="五轮选人顺位，可横向滚动">
+        <table class="sequence" id="sequence" aria-label="五轮选人顺位"></table>
       </div>
     </section>
     <noscript><p class="feedback warn">请启用 JavaScript 后重新打开页面。</p></noscript>
@@ -279,13 +285,17 @@
   <script>
     'use strict';
 
-    const GRADES = ['S', 'A', 'B', 'C', 'GK'];
+    const BASE_GRADES = ['S', 'A', 'B', 'C', 'GK'];
+    const GRADES = [...BASE_GRADES, 'INJ'];
+    const GRADE_LABELS = { GK: '门将档', INJ: '伤病池' };
+    const MAX_C_SUBSTITUTIONS = 1;
     const DEFAULT_GROUPS = {
-      S: ['498', '小鹿', '可可', '余初九'],
-      A: ['夏季雨', '李李', '小羊', '苏袜'],
-      B: ['安安', '老姨', '美伢', '荷包蛋'],
-      C: ['怼怼', '芒果', '芙芙', '菲菲', 'UU', '雾蒙蒙'],
-      GK: ['余想', '苹果', '雪桃', '小涵']
+      S: ['可可', '苏袜', '小鹿', '余初九'],
+      A: ['498', '小婷', '夏季雨', '李李'],
+      B: ['小羊', '美伢', '陈知含', '荷包蛋'],
+      C: ['怼怼', '芒果捏捏', '芙芙', '菲菲', '安安'],
+      GK: ['余想', '大果', '雪桃', '小涵'],
+      INJ: ['千涵', '嘟嘟', '优优']
     };
     const CAPTAIN_NAMES = ['可可', '苏袜', '余初九', '余想'];
     const DEFAULT_PLAYERS = GRADES.flatMap(grade => DEFAULT_GROUPS[grade].map((name, index) => ({
@@ -294,13 +304,14 @@
     const CAPTAINS = CAPTAIN_NAMES.map(name => DEFAULT_PLAYERS.find(player => player.name === name).id);
     const ROUNDS = GRADES.length - 1;
     const TOTAL_PICKS = CAPTAINS.length * ROUNDS;
-    const STORAGE_KEY = 'chaochao-draft-v1';
+    const STORAGE_KEY = 'chaochao-draft-week-2-v1';
 
     const $ = id => document.getElementById(id);
     const safe = value => String(value).replace(/[&<>"']/g, character => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[character]);
-    const gradeTag = grade => `<span class="grade grade-${grade.toLowerCase()}">${grade}</span>`;
+    const gradeLabel = grade => GRADE_LABELS[grade] || grade;
+    const gradeTag = grade => `<span class="grade grade-${grade.toLowerCase()}">${gradeLabel(grade)}</span>`;
     const pickNumber = index => String(index + 1).padStart(2, '0');
     const normalizeName = name => name.normalize('NFKC').trim().toLowerCase();
 
@@ -313,6 +324,13 @@
       return Array.from({ length: ROUNDS }, (_, round) => round % 2 === 0 ? order : reverse).flat();
     }
 
+    function teamSlots(members) {
+      const slots = Object.fromEntries(GRADES.map(grade => [grade, members.find(player => player.grade === grade)]));
+      const replacement = members.find(player => player.grade === 'C' && player !== slots.C);
+      if (!slots.INJ) slots.INJ = replacement;
+      return { slots, replacement };
+    }
+
     function snapshot(state) {
       const schedule = snakeOrder(state.order);
       const players = new Map(state.players.map(player => [player.id, player]));
@@ -320,9 +338,16 @@
       state.picks.forEach((id, index) => teams.get(schedule[index]).push(players.get(id)));
       const assigned = new Set([...CAPTAINS, ...state.picks]);
       const free = state.players.filter(player => !assigned.has(player.id));
+      const lineups = new Map([...teams].map(([id, team]) => [id, teamSlots(team)]));
+      const replacements = new Set([...lineups.values()].flatMap(({ replacement }) => replacement ? [replacement.id] : []));
+      const vacancies = Object.fromEntries(GRADES.map(grade => [grade, [...lineups.values()].filter(({ slots }) => !slots[grade]).length]));
+      const available = Object.fromEntries(GRADES.map(grade => [grade, free.filter(player => player.grade === grade).length]));
       const captain = schedule[state.picks.length];
-      const needed = captain ? GRADES.filter(grade => !teams.get(captain).some(player => player.grade === grade)) : [];
-      return { schedule, players, teams, free, captain, needed };
+      const needed = captain ? GRADES.filter(grade => !lineups.get(captain).slots[grade]) : [];
+      const spareC = Math.max(0, available.C - vacancies.C);
+      const replacementCapacity = Math.min(spareC, Math.max(0, MAX_C_SUBSTITUTIONS - replacements.size));
+      const canSubstitute = replacementCapacity > 0 && needed.includes('INJ') && !needed.includes('C');
+      return { schedule, players, teams, lineups, free, captain, needed, replacements, vacancies, available, replacementCapacity, canSubstitute };
     }
 
     function structuralErrors(state) {
@@ -345,7 +370,7 @@
         } else {
           names.add(normalizeName(player.name));
         }
-        if (!GRADES.includes(player.grade)) errors.push('评级须为 S、A、B、C 或 GK。');
+        if (!GRADES.includes(player.grade)) errors.push('评级须为 S、A、B、C、门将档或伤病池。');
       });
       if (state.order.length !== CAPTAINS.length || CAPTAINS.some(id => !ids.has(id) || !state.order.includes(id))) {
         errors.push('首轮顺位须包含四位队长，每人一次。');
@@ -356,26 +381,39 @@
       }
       if (errors.length) return errors;
 
-      for (const team of snapshot(state).teams.values()) {
-        const used = new Set();
-        for (const player of team) {
-          if (used.has(player.grade)) errors.push(`${team[0].name}队的 ${player.grade} 档重复。`);
-          used.add(player.grade);
+      const view = snapshot(state);
+      for (const team of view.teams.values()) {
+        for (const grade of BASE_GRADES) {
+          const limit = grade === 'C' ? 2 : 1;
+          if (team.filter(player => player.grade === grade).length > limit) {
+            errors.push(`${team[0].name}队的 ${gradeLabel(grade)} 名额超出上限。`);
+          }
+        }
+        const injurySlots = team.filter(player => player.grade === 'INJ').length + Number(Boolean(teamSlots(team).replacement));
+        if (injurySlots > 1) {
+          errors.push(`${team[0].name}队的伤病池位最多 1 人，包含 C 档替代。`);
         }
       }
+      if (view.replacements.size > MAX_C_SUBSTITUTIONS) errors.push('全场最多 1 队使用 C 档替代伤病池位。');
       return [...new Set(errors)];
     }
 
     function shortages(state, view = snapshot(state)) {
-      return GRADES.flatMap(grade => {
-        const slots = state.order.filter(id => !view.teams.get(id).some(player => player.grade === grade)).length;
-        const available = view.free.filter(player => player.grade === grade).length;
-        return available < slots ? [`${grade} 档还缺 ${slots - available} 人（剩余 ${available} 人，需 ${slots} 人）。`] : [];
+      const issues = BASE_GRADES.flatMap(grade => {
+        const slots = view.vacancies[grade];
+        const available = view.available[grade];
+        const label = grade === 'GK' ? gradeLabel(grade) : `${grade} 档`;
+        return available < slots ? [`${label}还缺 ${slots - available} 人（剩余 ${available} 人，需 ${slots} 人）。`] : [];
       });
+      const availableForInjury = view.available.INJ + view.replacementCapacity;
+      if (availableForInjury < view.vacancies.INJ) {
+        issues.push(`伤病池位还缺 ${view.vacancies.INJ - availableForInjury} 人，剩余伤病池 ${view.available.INJ} 人，可用 C 档替代 ${view.replacementCapacity} 人。`);
+      }
+      return issues;
     }
 
     function candidates(view) {
-      return view.free.filter(player => view.needed.includes(player.grade));
+      return view.free.filter(player => view.needed.includes(player.grade) || (view.canSubstitute && player.grade === 'C'));
     }
 
     function simulate(state, rng = Math.random) {
@@ -433,8 +471,9 @@
         <span class="draft-position">第 ${index + 1} 顺位</span><span class="team">${safe(view.players.get(id).name)}队</span></th>`).join('');
       const rows = GRADES.map(grade => {
         const cells = state.order.map(id => {
-          const player = view.teams.get(id).find(member => member.grade === grade);
-          const content = player ? `<span class="team-player">${safe(player.name)}</span>${id === player.id ? '<span class="cap">队长</span>' : ''}` :
+          const player = view.lineups.get(id).slots[grade];
+          const substitute = grade === 'INJ' && player?.grade === 'C';
+          const content = player ? `<span class="team-player">${safe(player.name)}</span>${id === player.id ? '<span class="cap">队长</span>' : ''}${substitute ? '<span class="cap replacement">C 档替代</span>' : ''}` :
             '<span class="empty-slot" aria-label="待选">—</span>';
           return `<td class="${id === view.captain ? 'on-team' : ''}">${content}</td>`;
         }).join('');
@@ -445,16 +484,18 @@
 
     function renderPool(view, invalid) {
       const done = !view.captain;
+      const eligible = new Set(invalid ? [] : candidates(view).map(player => player.id));
       $('pool-title').textContent = done ? '剩余替补' : '候选球员';
       $('pool-sub').textContent = done ? '未被选中的球员' : invalid ? '请先修正名单配置' : '点击球员确认本签';
       $('pool-count').textContent = `${view.free.length} 人`;
-      $('pool-note').textContent = done || invalid ? '' : '当前队伍已满的评级会置灰。';
+      $('pool-note').textContent = view.canSubstitute ? '本队可选伤病池球员，也可点选高亮的 C 档球员替代。' : '置灰的球员不适用本签。';
       $('pool-note').hidden = done || invalid;
       const rows = GRADES.map(grade => {
         const players = view.free.filter(player => player.grade === grade);
         if (done && !players.length) return '';
+        const substitution = !invalid && view.canSubstitute && grade === 'C';
         const names = players.map(player => done ? `<span class="pool-player">${safe(player.name)}</span>` :
-          `<button type="button" class="pool-player" data-player="${safe(player.id)}" ${!invalid && view.needed.includes(grade) ? '' : 'disabled'}>${safe(player.name)}</button>`).join('');
+          `<button type="button" class="pool-player${substitution ? ' replacement' : ''}" data-player="${safe(player.id)}" ${eligible.has(player.id) ? '' : 'disabled'}${substitution ? ' aria-describedby="pool-note"' : ''}>${safe(player.name)}</button>`).join('');
         return `<div class="pool-row">${gradeTag(grade)}<div class="pool-names">${names || '<span class="sub">已选完</span>'}</div></div>`;
       }).join('');
       $('pool').innerHTML = rows || '<p class="sub pool-empty">没有剩余替补。</p>';
@@ -469,7 +510,7 @@
           const current = index === state.picks.length;
           return `<td><div class="pick ${selected ? 'finished' : current ? 'current' : ''}" ${current ? 'aria-current="step"' : ''}>
             <span class="pick-number">#${pickNumber(index)}</span><span>${safe(view.players.get(id).name)}队</span>
-            ${selected ? `<span class="pick-name">${safe(selected.name)}</span>${gradeTag(selected.grade)}` : ''}</div></td>`;
+            ${selected ? `<span class="pick-name">${safe(selected.name)}</span>${gradeTag(selected.grade)}${view.replacements.has(selected.id) ? '<span class="cap replacement">顶伤病位</span>' : ''}` : ''}</div></td>`;
         }).join('');
         return `<tr><th scope="row">第 ${round + 1} 轮<span class="round-dir">${round % 2 === 0 ? '正序' : '倒序'}</span></th>${cells}</tr>`;
       }).join('');
@@ -488,8 +529,13 @@
       $('clock-label').textContent = done ? '选秀结束' : `第 ${1 + Math.floor(count / CAPTAINS.length)} 轮 · 第 ${pickNumber(count)} 签`;
       $('clock-title').textContent = done ? '四队阵容已就绪' : `轮到 ${view.players.get(view.captain).name}队`;
       $('clock-meta').innerHTML = done ? `已完成 ${TOTAL_PICKS} 签，剩余 ${view.free.length} 名替补` :
-        `<span>本队缺少</span>${view.needed.map(gradeTag).join('')}`;
+        `<span>本队缺少</span>${view.needed.map(gradeTag).join('')}${view.canSubstitute && !invalid ? '<span class="cap replacement">也可选 C 档顶伤病位</span>' : ''}`;
+      const replacementTeam = [...view.lineups].find(([, lineup]) => lineup.replacement)?.[0];
+      $('replacement-status').textContent = replacementTeam ? ` 已使用：${view.players.get(replacementTeam).name}队。` : '';
       $('done-count').textContent = String(count).padStart(2, '0');
+      $('total-count').textContent = TOTAL_PICKS;
+      $('segments').style.setProperty('--picks', TOTAL_PICKS);
+      $('segments').setAttribute('aria-valuemax', TOTAL_PICKS);
       $('segments').setAttribute('aria-valuenow', count);
       $('segments').innerHTML = Array.from({ length: TOTAL_PICKS }, (_, index) => `<i class="${index < count ? 'done' : ''}"></i>`).join('');
       $('stats').innerHTML = `<span><b>${count}</b>已选</span><span><b>${left}</b>待选</span>
@@ -505,7 +551,7 @@
       $('undo').disabled = count === 0;
       $('reset').disabled = count === 0;
       $('order').disabled = count > 0;
-      $('order-note').textContent = count ? '按首轮顺位排列 · 已开选，顺位锁定' : '按首轮顺位排列';
+      $('order-note').textContent = count ? '按首轮顺位排列 · 已开选，顺位锁定' : '首轮顺位可按流水榜调整';
       renderRoster(view);
       renderPool(view, invalid);
       renderSequence(view);
@@ -539,9 +585,12 @@
       if (!player || shortages(state, view).length) return;
       const team = view.players.get(view.captain).name;
       const number = pickNumber(state.picks.length);
+      const substitute = player.grade === 'C' && view.canSubstitute;
+      const note = substitute ? '<p class="sub">本签会用该 C 档球员填入本队的伤病池位，并占用全场唯一的替代名额。</p>' : '';
+      const description = substitute ? 'C 档替代伤病池位' : gradeLabel(player.grade);
       confirmAction(random ? '确认随机选人' : '确认选人',
-        `<p>第 ${number} 签 · <strong>${safe(team)}队</strong></p><p class="check-summary inline">${gradeTag(player.grade)} <strong>${safe(player.name)}</strong></p>`,
-        '确认选入', () => commit({ ...state, picks: [...state.picks, id] }, `第 ${number} 签 · ${team}队选入 ${player.name}（${player.grade}）。`));
+        `<p>第 ${number} 签 · <strong>${safe(team)}队</strong></p><p class="check-summary inline">${gradeTag(player.grade)} <strong>${safe(player.name)}</strong></p>${note}`,
+        '确认选入', () => commit({ ...state, picks: [...state.picks, id] }, `第 ${number} 签 · ${team}队选入 ${player.name}（${description}）。`));
     }
 
     function editOrder() {
@@ -549,7 +598,7 @@
       const order = [...state.order];
       const view = snapshot(state);
       let first = null;
-      openDialog('调整首轮顺位', '<p class="sub">依次点击两个顺位交换。第 2、4 轮会自动倒序。</p><div class="order-list" id="order-items"></div><p class="sub" id="order-feedback" role="status">请选择第一个顺位。</p>',
+      openDialog('调整首轮顺位', '<p class="sub">依次点两个位置来交换，按流水榜第 1 至第 4 名排序。第 2、4 轮会自动倒序。</p><div class="order-list" id="order-items"></div><p class="sub" id="order-feedback" role="status">请选择第一个顺位。</p>',
         `${cancelButton}<button type="button" class="btn primary" id="save-order">保存顺位</button>`);
       const list = $('order-items');
       const draw = () => {
@@ -581,7 +630,7 @@
     }
 
     function gradeOptions(selected) {
-      return GRADES.map(grade => `<option value="${grade}" ${selected === grade ? 'selected' : ''}>${grade}</option>`).join('');
+      return GRADES.map(grade => `<option value="${grade}" ${selected === grade ? 'selected' : ''}>${gradeLabel(grade)}</option>`).join('');
     }
 
     function managePlayers() {
