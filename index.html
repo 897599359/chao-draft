@@ -47,6 +47,7 @@
     h1 { font-size: clamp(1.8rem, 4vw, 2.65rem); line-height: 1.25; letter-spacing: -.04em; }
     h2 { font-size: 1.15rem; line-height: 1.3; }
     .sub { color: var(--muted); font-size: .875rem; }
+    .site-credit { margin-top: 16px; color: var(--muted); font-size: .75rem; text-align: right; }
     .page-head .sub { margin-top: 7px; }
     .week-label { margin-bottom: 4px; color: var(--mint); font-size: .875rem; font-weight: 750; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 13px; border: 1px solid #3a494f; border-radius: 8px; color: var(--text); background: #20292e; font-size: .875rem; font-weight: 700; white-space: nowrap; }
@@ -248,7 +249,7 @@
         <div class="progress-stats" id="stats"></div>
       </section>
     </div>
-    <p class="feedback">每队各有 1 名新人档、S 档、A 档、B 档、C 档和门将档球员，队长计入所属档位。<a href="#merge-title">查看周末合并阵容</a></p>
+    <p class="feedback">每队各有 1 名 S 档、A 档、B 档、C 档、门将档和新人档球员，队长计入所属档位。<a href="#merge-title">查看周末合并阵容</a></p>
     <div class="feedback warn" id="validation" role="status" hidden></div>
     <div class="feedback" id="notice" role="status" hidden></div>
 
@@ -285,6 +286,7 @@
         <table class="sequence" id="sequence" aria-label="五轮选人顺位"></table>
       </div>
     </section>
+    <footer class="site-credit">咬人仓鼠制作</footer>
     <noscript><p class="feedback warn">请启用 JavaScript 后重新打开页面。</p></noscript>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title">
@@ -299,15 +301,15 @@
   <script>
     'use strict';
 
-    const GRADES = ['NEW', 'S', 'A', 'B', 'C', 'GK'];
+    const GRADES = ['S', 'A', 'B', 'C', 'GK', 'NEW'];
     const GRADE_LABELS = { NEW: '新人档', GK: '门将档' };
     const DEFAULT_GROUPS = {
-      NEW: ['蜜蜜', '楚楚', '哈哈', '康慧'],
       S: ['可可', '苏袜', '498', '余初九'],
       A: ['小羊', '小婷', '夏季雨', '美伢'],
       B: ['芙芙', '怼怼', '陈知含', '荷包蛋'],
       C: ['芒果捏捏', '优优', '菲菲', '安安'],
-      GK: ['余想', '大果', '雪桃', '小涵']
+      GK: ['余想', '大果', '雪桃', '小涵'],
+      NEW: ['蜜蜜', '楚楚', '哈哈', '康慧']
     };
     const DEFAULT_ORDER_NAMES = ['可可', '苏袜', '余想', '余初九'];
     const DEFAULT_PLAYERS = GRADES.flatMap(grade => DEFAULT_GROUPS[grade].map((name, index) => ({
@@ -373,7 +375,7 @@
         } else {
           names.add(normalizeName(player.name));
         }
-        if (!GRADES.includes(player.grade)) errors.push('评级须为新人档、S、A、B、C 或门将档。');
+        if (!GRADES.includes(player.grade)) errors.push('评级须为 S、A、B、C、门将档或新人档。');
       });
       if (state.order.length !== CAPTAINS.length || CAPTAINS.some(id => !ids.has(id) || !state.order.includes(id))) {
         errors.push('首轮顺位须包含四位队长，每人一次。');
