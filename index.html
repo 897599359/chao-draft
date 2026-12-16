@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111619">
-  <meta name="description" content="茶超足球训练营第二周选秀，含邢教练评级、五轮蛇形选位和伤病池名额管理。">
-  <title>茶超选秀控制台 · 第二周</title>
+  <meta name="description" content="茶超足球训练营第三周选秀，含新人档、五轮蛇形选位和周末合并阵容预览。">
+  <title>茶超选秀控制台 · 第三周</title>
   <style>
     :root {
       color-scheme: dark;
@@ -84,6 +84,7 @@
     .progress-stats span { color: var(--muted); font-size: .875rem; }
     .progress-stats b { color: var(--text); font-family: var(--mono); margin-right: 4px; }
     .feedback { margin-top: 12px; padding: 9px 13px; background: #1a2b21; color: #d2ebcc; border: 1px solid #415d4b; border-radius: 8px; overflow-wrap: anywhere; }
+    .feedback a { color: var(--mint); text-underline-offset: 2px; }
     .feedback.warn { background: #342424; color: var(--danger); border-color: #73534d; }
     .feedback ul { margin: 3px 0 3px 1.2em; padding: 0; }
     .workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 16px; margin-block: 16px; align-items: stretch; }
@@ -106,7 +107,6 @@
     .roster .on-team .draft-position { color: var(--mint); }
     .team-player { font-weight: 700; }
     .cap { display: inline-block; margin-left: 4px; vertical-align: 1px; padding: 0 4px; border: 1px solid #506750; color: #bee5b3; border-radius: 4px; font-size: .6875rem; }
-    .replacement { color: #eed3ff; border-color: #6b557d; background: #392e47; }
     .empty-slot { color: #7b8c92; }
     .grade { --tag: #d0d7db; --tag-bg: #303a3b; display: inline-grid; min-width: 27px; min-height: 23px; padding: 1px 5px; place-items: center; border: 1px solid color-mix(in srgb, var(--tag) 25%, var(--tag-bg)); border-radius: 5px; color: var(--tag); background: var(--tag-bg); font: 750 .82rem var(--mono); white-space: nowrap; }
     .grade-s { --tag: #ffd68e; --tag-bg: #392f24; }
@@ -114,7 +114,7 @@
     .grade-b { --tag: #abd7ff; --tag-bg: #253846; }
     .grade-c { --tag: #dec1ff; --tag-bg: #392e47; }
     .grade-gk { --tag: #ffbdb0; --tag-bg: #432f2d; }
-    .grade-inj { --tag: #ffd28e; --tag-bg: #433725; }
+    .grade-new { --tag: #80efdc; --tag-bg: #213d38; }
     .pool { margin-inline: 19px; }
     .pool-row { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 9px; align-items: start; min-height: 43px; padding: 7px 0; border-top: 1px solid #2e393e; }
     .pool-row .grade { justify-self: start; margin-top: 3px; }
@@ -122,10 +122,18 @@
     .pool-player { display: inline-flex; align-items: center; min-height: 31px; max-width: 100%; padding: 3px 8px; text-align: left; border: 1px solid #405159; border-radius: 6px; background: #222e34; color: var(--text); font-size: .875rem; overflow-wrap: anywhere; }
     button.pool-player:hover:not(:disabled) { border-color: var(--mint); color: var(--mint); background: #293c2e; }
     button.pool-player:disabled { color: #9aa9af; background: #1a2226; border-color: #303a3f; }
-    button.pool-player.replacement { color: #eed3ff; border-color: #8a6e9f; background: #392e47; }
     .pool-note { margin: 10px 19px 15px; }
     .pool-empty { padding: 12px 0 16px; border-top: 1px solid #2e393e; }
     .pool-row:last-child { padding-bottom: 10px; }
+    .merge-panel { margin-bottom: 16px; }
+    .merge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 13px 14px; }
+    .merge-card { min-width: 0; padding: 10px; background: var(--inset); border: 1px solid #303c43; border-radius: 8px; }
+    .merge-card.active { border-color: #617f60; }
+    .merge-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .merge-heading h3 { font-size: 1rem; overflow-wrap: anywhere; }
+    .merge-table { table-layout: fixed; }
+    .merge-table :is(th, td) { text-align: left; padding: 5px; border-top: 1px solid #2b363b; overflow-wrap: anywhere; }
+    .merge-table th:first-child { width: 64px; }
     .sequence-scroll { margin: 0 13px 14px; }
     .sequence { table-layout: fixed; min-width: 560px; }
     .sequence :is(th, td) { text-align: left; padding: 3px 4px; }
@@ -170,6 +178,7 @@
       .pool-panel { grid-row: 1; }
     }
     @media (max-width: 590px) {
+      .merge-grid { grid-template-columns: minmax(0, 1fr); }
       .wrap { width: calc(100% - 26px); }
       .topbar .wrap { min-height: 57px; }
       #save-state { display: none; }
@@ -206,7 +215,7 @@
   <main class="wrap">
     <div class="page-head">
       <div>
-        <p class="week-label">茶超足球训练营 · 第二周 · 邢教练评级</p>
+        <p class="week-label">茶超足球训练营 · 第三周</p>
         <h1>茶超选秀控制台</h1>
         <p class="sub">4 支队伍 · 5 轮蛇形选秀 · 每队 6 人（含队长）</p>
       </div>
@@ -239,7 +248,7 @@
         <div class="progress-stats" id="stats"></div>
       </section>
     </div>
-    <p class="feedback" id="replacement-rule">每队各有 1 名 S、A、B、C 和门将档球员。已有 1 名 C 档的队伍可再选 1 名 C 档替代伤病池位，全场限 1 队。<strong id="replacement-status"></strong></p>
+    <p class="feedback">每队各有 1 名新人档、S 档、A 档、B 档、C 档和门将档球员，队长计入所属档位。<a href="#merge-title">查看周末合并阵容</a></p>
     <div class="feedback warn" id="validation" role="status" hidden></div>
     <div class="feedback" id="notice" role="status" hidden></div>
 
@@ -263,6 +272,11 @@
       </section>
     </div>
 
+    <section class="panel merge-panel" aria-labelledby="merge-title">
+      <div class="panel-head"><div><h2 id="merge-title">周末合并阵容</h2><p class="sub">按指定队长配对，各档名单随选秀实时更新。</p></div></div>
+      <div class="merge-grid" id="merge-grid"></div>
+    </section>
+
     <section class="panel" aria-labelledby="sequence-title">
       <div class="panel-head">
         <div><h2 id="sequence-title">蛇形选人顺位</h2><p class="sub">首轮按流水榜设置 · 奇数轮正序，偶数轮倒序</p></div>
@@ -285,30 +299,26 @@
   <script>
     'use strict';
 
-    const BASE_GRADES = ['S', 'A', 'B', 'C', 'GK'];
-    const GRADES = [...BASE_GRADES, 'INJ'];
-    const GRADE_LABELS = { GK: '门将档', INJ: '伤病池' };
-    const MAX_C_SUBSTITUTIONS = 1;
+    const GRADES = ['NEW', 'S', 'A', 'B', 'C', 'GK'];
+    const GRADE_LABELS = { NEW: '新人档', GK: '门将档' };
     const DEFAULT_GROUPS = {
-      S: ['可可', '苏袜', '小鹿', '余初九'],
-      A: ['498', '小婷', '夏季雨', '李李'],
-      B: ['小羊', '美伢', '陈知含', '荷包蛋'],
-      C: ['怼怼', '芒果捏捏', '芙芙', '菲菲', '安安'],
-      GK: ['余想', '大果', '雪桃', '小涵'],
-      INJ: ['千涵', '嘟嘟', '优优']
+      NEW: ['蜜蜜', '楚楚', '哈哈', '康慧'],
+      S: ['可可', '苏袜', '498', '余初九'],
+      A: ['小羊', '小婷', '夏季雨', '美伢'],
+      B: ['芙芙', '怼怼', '陈知含', '荷包蛋'],
+      C: ['芒果捏捏', '优优', '菲菲', '安安'],
+      GK: ['余想', '大果', '雪桃', '小涵']
     };
-    const CAPTAIN_NAMES = ['可可', '苏袜', '余初九', '余想'];
     const DEFAULT_ORDER_NAMES = ['可可', '苏袜', '余想', '余初九'];
     const DEFAULT_PLAYERS = GRADES.flatMap(grade => DEFAULT_GROUPS[grade].map((name, index) => ({
       id: `${grade}-${index}`, name, grade
     })));
     const captainId = name => DEFAULT_PLAYERS.find(player => player.name === name).id;
-    const CAPTAINS = CAPTAIN_NAMES.map(captainId);
-    const DEFAULT_ORDER = DEFAULT_ORDER_NAMES.map(captainId);
+    const CAPTAINS = DEFAULT_ORDER_NAMES.map(captainId);
+    const MERGE_PAIRS = [['可可', '余初九'], ['苏袜', '余想']].map(pair => pair.map(captainId));
     const ROUNDS = GRADES.length - 1;
     const TOTAL_PICKS = CAPTAINS.length * ROUNDS;
-    const STORAGE_KEY = 'chaochao-draft-week-2-v1';
-    const ORDER_VERSION = 2;
+    const STORAGE_KEY = 'chaochao-draft-week-3-v1';
 
     const $ = id => document.getElementById(id);
     const safe = value => String(value).replace(/[&<>"']/g, character => ({
@@ -320,19 +330,12 @@
     const normalizeName = name => name.normalize('NFKC').trim().toLowerCase();
 
     function createDefault() {
-      return { players: DEFAULT_PLAYERS.map(player => ({ ...player })), order: [...DEFAULT_ORDER], picks: [], orderVersion: ORDER_VERSION };
+      return { players: DEFAULT_PLAYERS.map(player => ({ ...player })), order: [...CAPTAINS], picks: [] };
     }
 
     function snakeOrder(order) {
       const reverse = [...order].reverse();
       return Array.from({ length: ROUNDS }, (_, round) => round % 2 === 0 ? order : reverse).flat();
-    }
-
-    function teamSlots(members) {
-      const slots = Object.fromEntries(GRADES.map(grade => [grade, members.find(player => player.grade === grade)]));
-      const replacement = members.find(player => player.grade === 'C' && player !== slots.C);
-      if (!slots.INJ) slots.INJ = replacement;
-      return { slots, replacement };
     }
 
     function snapshot(state) {
@@ -342,16 +345,12 @@
       state.picks.forEach((id, index) => teams.get(schedule[index]).push(players.get(id)));
       const assigned = new Set([...CAPTAINS, ...state.picks]);
       const free = state.players.filter(player => !assigned.has(player.id));
-      const lineups = new Map([...teams].map(([id, team]) => [id, teamSlots(team)]));
-      const replacements = new Set([...lineups.values()].flatMap(({ replacement }) => replacement ? [replacement.id] : []));
-      const vacancies = Object.fromEntries(GRADES.map(grade => [grade, [...lineups.values()].filter(({ slots }) => !slots[grade]).length]));
+      const lineups = new Map([...teams].map(([id, team]) => [id, new Map(team.map(player => [player.grade, player]))]));
+      const vacancies = Object.fromEntries(GRADES.map(grade => [grade, [...lineups.values()].filter(slots => !slots.has(grade)).length]));
       const available = Object.fromEntries(GRADES.map(grade => [grade, free.filter(player => player.grade === grade).length]));
       const captain = schedule[state.picks.length];
-      const needed = captain ? GRADES.filter(grade => !lineups.get(captain).slots[grade]) : [];
-      const spareC = Math.max(0, available.C - vacancies.C);
-      const replacementCapacity = Math.min(spareC, Math.max(0, MAX_C_SUBSTITUTIONS - replacements.size));
-      const canSubstitute = replacementCapacity > 0 && needed.includes('INJ') && !needed.includes('C');
-      return { schedule, players, teams, lineups, free, captain, needed, replacements, vacancies, available, replacementCapacity, canSubstitute };
+      const needed = captain ? GRADES.filter(grade => !lineups.get(captain).has(grade)) : [];
+      return { schedule, players, teams, lineups, free, captain, needed, vacancies, available };
     }
 
     function structuralErrors(state) {
@@ -374,7 +373,7 @@
         } else {
           names.add(normalizeName(player.name));
         }
-        if (!GRADES.includes(player.grade)) errors.push('评级须为 S、A、B、C、门将档或伤病池。');
+        if (!GRADES.includes(player.grade)) errors.push('评级须为新人档、S、A、B、C 或门将档。');
       });
       if (state.order.length !== CAPTAINS.length || CAPTAINS.some(id => !ids.has(id) || !state.order.includes(id))) {
         errors.push('首轮顺位须包含四位队长，每人一次。');
@@ -387,37 +386,26 @@
 
       const view = snapshot(state);
       for (const team of view.teams.values()) {
-        for (const grade of BASE_GRADES) {
-          const limit = grade === 'C' ? 2 : 1;
-          if (team.filter(player => player.grade === grade).length > limit) {
-            errors.push(`${team[0].name}队的 ${gradeLabel(grade)} 名额超出上限。`);
-          }
-        }
-        const injurySlots = team.filter(player => player.grade === 'INJ').length + Number(Boolean(teamSlots(team).replacement));
-        if (injurySlots > 1) {
-          errors.push(`${team[0].name}队的伤病池位最多 1 人，包含 C 档替代。`);
+        const used = new Set();
+        for (const player of team) {
+          if (used.has(player.grade)) errors.push(`${team[0].name}队的 ${gradeLabel(player.grade)} 名额重复。`);
+          used.add(player.grade);
         }
       }
-      if (view.replacements.size > MAX_C_SUBSTITUTIONS) errors.push('全场最多 1 队使用 C 档替代伤病池位。');
       return [...new Set(errors)];
     }
 
     function shortages(state, view = snapshot(state)) {
-      const issues = BASE_GRADES.flatMap(grade => {
+      return GRADES.flatMap(grade => {
         const slots = view.vacancies[grade];
         const available = view.available[grade];
-        const label = grade === 'GK' ? gradeLabel(grade) : `${grade} 档`;
+        const label = GRADE_LABELS[grade] || `${grade} 档`;
         return available < slots ? [`${label}还缺 ${slots - available} 人（剩余 ${available} 人，需 ${slots} 人）。`] : [];
       });
-      const availableForInjury = view.available.INJ + view.replacementCapacity;
-      if (availableForInjury < view.vacancies.INJ) {
-        issues.push(`伤病池位还缺 ${view.vacancies.INJ - availableForInjury} 人，剩余伤病池 ${view.available.INJ} 人，可用 C 档替代 ${view.replacementCapacity} 人。`);
-      }
-      return issues;
     }
 
     function candidates(view) {
-      return view.free.filter(player => view.needed.includes(player.grade) || (view.canSubstitute && player.grade === 'C'));
+      return view.free.filter(player => view.needed.includes(player.grade));
     }
 
     function simulate(state, rng = Math.random) {
@@ -458,14 +446,7 @@
       }
       try {
         const state = JSON.parse(saved);
-        if (!structuralErrors(state).length) {
-          if (state.orderVersion !== undefined) return state;
-          const usesOldDefault = !state.picks.length && state.order.every((id, index) => id === CAPTAINS[index]);
-          const order = usesOldDefault ? [...DEFAULT_ORDER] : state.order;
-          const upgraded = { ...state, order, orderVersion: ORDER_VERSION };
-          saveState(upgraded);
-          return upgraded;
-        }
+        if (!structuralErrors(state).length) return state;
       } catch {
         // An unreadable local record falls back to the default list.
       }
@@ -486,9 +467,8 @@
         <span class="draft-position">第 ${index + 1} 顺位</span><span class="team">${safe(view.players.get(id).name)}队</span></th>`).join('');
       const rows = GRADES.map(grade => {
         const cells = state.order.map(id => {
-          const player = view.lineups.get(id).slots[grade];
-          const substitute = grade === 'INJ' && player?.grade === 'C';
-          const content = player ? `<span class="team-player">${safe(player.name)}</span>${id === player.id ? '<span class="cap">队长</span>' : ''}${substitute ? '<span class="cap replacement">C 档替代</span>' : ''}` :
+          const player = view.lineups.get(id).get(grade);
+          const content = player ? `<span class="team-player">${safe(player.name)}</span>${id === player.id ? '<span class="cap">队长</span>' : ''}` :
             '<span class="empty-slot" aria-label="待选">—</span>';
           return `<td class="${id === view.captain ? 'on-team' : ''}">${content}</td>`;
         }).join('');
@@ -503,17 +483,35 @@
       $('pool-title').textContent = done ? '剩余替补' : '候选球员';
       $('pool-sub').textContent = done ? '未被选中的球员' : invalid ? '请先修正名单配置' : '点击球员确认本签';
       $('pool-count').textContent = `${view.free.length} 人`;
-      $('pool-note').textContent = view.canSubstitute ? '本队可选伤病池球员，也可点选高亮的 C 档球员替代。' : '置灰的球员不适用本签。';
+      $('pool-note').textContent = '置灰的球员不适用本签。';
       $('pool-note').hidden = done || invalid;
       const rows = GRADES.map(grade => {
         const players = view.free.filter(player => player.grade === grade);
         if (done && !players.length) return '';
-        const substitution = !invalid && view.canSubstitute && grade === 'C';
         const names = players.map(player => done ? `<span class="pool-player">${safe(player.name)}</span>` :
-          `<button type="button" class="pool-player${substitution ? ' replacement' : ''}" data-player="${safe(player.id)}" ${eligible.has(player.id) ? '' : 'disabled'}${substitution ? ' aria-describedby="pool-note"' : ''}>${safe(player.name)}</button>`).join('');
+          `<button type="button" class="pool-player" data-player="${safe(player.id)}" ${eligible.has(player.id) ? '' : 'disabled'}>${safe(player.name)}</button>`).join('');
         return `<div class="pool-row">${gradeTag(grade)}<div class="pool-names">${names || '<span class="sub">已选完</span>'}</div></div>`;
       }).join('');
       $('pool').innerHTML = rows || '<p class="sub pool-empty">没有剩余替补。</p>';
+    }
+
+    function renderMerges(view) {
+      $('merge-grid').innerHTML = MERGE_PAIRS.map(pair => {
+        const names = pair.map(id => safe(view.players.get(id).name));
+        const count = pair.reduce((total, id) => total + view.teams.get(id).length, 0);
+        const headings = names.map(name => `<th scope="col">${name}队</th>`).join('');
+        const rows = GRADES.map(grade => {
+          const cells = pair.map(id => {
+            const player = view.lineups.get(id).get(grade);
+            return `<td>${player ? safe(player.name) : '<span class="empty-slot" aria-label="待选">—</span>'}</td>`;
+          }).join('');
+          return `<tr><th scope="row">${gradeTag(grade)}</th>${cells}</tr>`;
+        }).join('');
+        return `<article class="merge-card${pair.includes(view.captain) ? ' active' : ''}">
+          <div class="merge-heading"><h3>${names.join(' ＋ ')}</h3><span class="count">${count} / ${GRADES.length * pair.length} 人</span></div>
+          <table class="merge-table" aria-label="${names.join('与')}周末合并阵容"><thead><tr><th scope="col">档位</th>${headings}</tr></thead><tbody>${rows}</tbody></table>
+        </article>`;
+      }).join('');
     }
 
     function renderSequence(view) {
@@ -525,7 +523,7 @@
           const current = index === state.picks.length;
           return `<td><div class="pick ${selected ? 'finished' : current ? 'current' : ''}" ${current ? 'aria-current="step"' : ''}>
             <span class="pick-number">#${pickNumber(index)}</span><span>${safe(view.players.get(id).name)}队</span>
-            ${selected ? `<span class="pick-name">${safe(selected.name)}</span>${gradeTag(selected.grade)}${view.replacements.has(selected.id) ? '<span class="cap replacement">顶伤病位</span>' : ''}` : ''}</div></td>`;
+            ${selected ? `<span class="pick-name">${safe(selected.name)}</span>${gradeTag(selected.grade)}` : ''}</div></td>`;
         }).join('');
         return `<tr><th scope="row">第 ${round + 1} 轮<span class="round-dir">${round % 2 === 0 ? '正序' : '倒序'}</span></th>${cells}</tr>`;
       }).join('');
@@ -544,9 +542,7 @@
       $('clock-label').textContent = done ? '选秀结束' : `第 ${1 + Math.floor(count / CAPTAINS.length)} 轮 · 第 ${pickNumber(count)} 签`;
       $('clock-title').textContent = done ? '四队阵容已就绪' : `轮到 ${view.players.get(view.captain).name}队`;
       $('clock-meta').innerHTML = done ? `已完成 ${TOTAL_PICKS} 签，剩余 ${view.free.length} 名替补` :
-        `<span>本队缺少</span>${view.needed.map(gradeTag).join('')}${view.canSubstitute && !invalid ? '<span class="cap replacement">也可选 C 档顶伤病位</span>' : ''}`;
-      const replacementTeam = [...view.lineups].find(([, lineup]) => lineup.replacement)?.[0];
-      $('replacement-status').textContent = replacementTeam ? ` 已使用：${view.players.get(replacementTeam).name}队。` : '';
+        `<span>本队缺少</span>${view.needed.map(gradeTag).join('')}`;
       $('done-count').textContent = String(count).padStart(2, '0');
       $('total-count').textContent = TOTAL_PICKS;
       $('segments').style.setProperty('--picks', TOTAL_PICKS);
@@ -569,6 +565,7 @@
       $('order-note').textContent = count ? '按首轮顺位排列 · 已开选，顺位锁定' : '首轮顺位可按流水榜调整';
       renderRoster(view);
       renderPool(view, invalid);
+      renderMerges(view);
       renderSequence(view);
     }
 
@@ -600,12 +597,12 @@
       if (!player || shortages(state, view).length) return;
       const team = view.players.get(view.captain).name;
       const number = pickNumber(state.picks.length);
-      const substitute = player.grade === 'C' && view.canSubstitute;
-      const note = substitute ? '<p class="sub">本签会用该 C 档球员填入本队的伤病池位，并占用全场唯一的替代名额。</p>' : '';
-      const description = substitute ? 'C 档替代伤病池位' : gradeLabel(player.grade);
+      const partner = MERGE_PAIRS.find(pair => pair.includes(view.captain)).find(id => id !== view.captain);
+      const partnerPlayer = view.lineups.get(partner).get(player.grade);
+      const note = `<p class="sub">周末合并搭档是${safe(view.players.get(partner).name)}队，该队同档球员：${partnerPlayer ? safe(partnerPlayer.name) : '待选'}。</p>`;
       confirmAction(random ? '确认随机选人' : '确认选人',
         `<p>第 ${number} 签 · <strong>${safe(team)}队</strong></p><p class="check-summary inline">${gradeTag(player.grade)} <strong>${safe(player.name)}</strong></p>${note}`,
-        '确认选入', () => commit({ ...state, picks: [...state.picks, id] }, `第 ${number} 签 · ${team}队选入 ${player.name}（${description}）。`));
+        '确认选入', () => commit({ ...state, picks: [...state.picks, id] }, `第 ${number} 签 · ${team}队选入 ${player.name}（${gradeLabel(player.grade)}）。`));
     }
 
     function editOrder() {
